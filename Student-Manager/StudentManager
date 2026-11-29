@@ -1,0 +1,424 @@
+from tkinter import *
+from tkinter import messagebox, simpledialog
+import json
+from PIL import Image, ImageTk
+
+# main window
+root = Tk()
+root.title(" Student Manager - Records Office ")
+root.geometry("850x600")
+root.resizable(False, False)
+root.iconbitmap("Student-Manager/Images/Logo.ico")
+
+# colours
+navy = "#1F2D4D"
+paper = "#FAF8F2"
+manila = "#E8CF94"
+red = "#C62828"
+
+# student details
+students = []
+file_name = "Student-Manager/StudentMarks.json"
+images = []
+
+def changePage(frame):
+    frame.tkraise()
+
+# load students from the json file
+def loadStudents():
+    global students
+    students = []
+
+    try:
+        with open(file_name, "r") as file:
+            data = json.load(file)
+
+        for item in data["students"]:
+            student = [str(item["id"]), item["name"], str(item["score1"]),
+                       str(item["score2"]), str(item["score3"]), str(item["total"])]
+            students.append(student)
+
+    except FileNotFoundError:
+        messagebox.showerror("Error", "StudentMarks.json not found!")
+
+# save students to the json file
+def saveStudents():
+    saved = []
+
+    for s in students:
+        saved.append({
+            "id": int(s[0]),
+            "name": s[1],
+            "score1": int(s[2]),
+            "score2": int(s[3]),
+            "score3": int(s[4]),
+            "total": int(s[5])
+        })
+
+    with open(file_name, "w") as file:
+        json.dump({"students": saved}, file, indent=2)
+
+def getCoursework(s):
+    return int(s[2]) + int(s[3]) + int(s[4])
+
+def getPercent(s):
+    return (getCoursework(s) + int(s[5])) / 160 * 100
+
+def getGrade(s):
+    mark = getPercent(s)
+
+    if mark >= 70:
+        return "A"
+    elif mark >= 60:
+        return "B"
+    elif mark >= 50:
+        return "C"
+    elif mark >= 40:
+        return "D"
+    else:
+        return "F"
+
+# text for one student
+def makeReport(s):
+    return ("Name: " + s[1] + "\n"
+            + "Student Number: " + s[0] + "\n"
+            + "Coursework: " + str(getCoursework(s)) + "/60\n"
+            + "Exam: " + s[5] + "/100\n"
+            + "Percentage: " + format(getPercent(s), ".2f") + "%\n"
+            + "Grade: " + getGrade(s) + "\n"
+            + "========================================\n")
+
+# show records in the text box
+def showResults(records, title, summary=False):
+    output.delete("1.0", END)
+    output.insert(END, title + "\n\n")
+
+    if len(records) == 0:
+        output.insert(END, "No student records found.")
+        return
+
+    total = 0
+
+    for s in records:
+        output.insert(END, makeReport(s) + "\n")
+        total = total + getPercent(s)
+
+    if summary:
+        average = total / len(records)
+        output.insert(END, "CLASS SUMMARY\n")
+        output.insert(END, "Number of students: " + str(len(records)) + "\n")
+        output.insert(END, "Average percentage: " + format(average, ".2f") + "%\n")
+
+# 1
+def viewAll():
+    showResults(students, "DRAWER 1 - ALL STUDENT RECORDS", True)
+
+# 2
+def findStudent():
+    search = simpledialog.askstring("Find a Student", "Enter student name or code:")
+
+    if search is None or search.strip() == "":
+        return
+
+    results = []
+
+    for s in students:
+        if search.lower() in s[1].lower() or search == s[0]:
+            results.append(s)
+
+    showResults(results, "DRAWER 2 - SEARCH RESULTS")
+
+# 3
+def findHighest():
+    if len(students) == 0:
+        showResults([], "DRAWER 3 - TOP MARK")
+        return
+
+    top = getPercent(students[0])
+
+    for s in students:
+        if getPercent(s) > top:
+            top = getPercent(s)
+
+    results = []
+
+    for s in students:
+        if getPercent(s) == top:
+            results.append(s)
+
+    showResults(results, "DRAWER 3 - TOP MARK STUDENT")
+
+# 4
+def findLowest():
+    if len(students) == 0:
+        showResults([], "DRAWER 4 - LOWEST MARK")
+        return
+
+    bottom = getPercent(students[0])
+
+    for s in students:
+        if getPercent(s) < bottom:
+            bottom = getPercent(s)
+
+    results = []
+
+    for s in students:
+        if getPercent(s) == bottom:
+            results.append(s)
+
+    showResults(results, "DRAWER 4 - LOWEST MARK STUDENT")
+
+# 5
+def sortRecords():
+    choice = simpledialog.askstring("Re-file Students",
+                                    "Enter A for ascending or D for descending:")
+
+    if choice is None:
+        return
+
+    if choice.upper() == "A":
+        records = sorted(students, key=getPercent)
+    elif choice.upper() == "D":
+        records = sorted(students, key=getPercent, reverse=True)
+    else:
+        messagebox.showerror("Error", "Please enter A or D.")
+        return
+
+    showResults(records, "RE-FILED STUDENT RECORDS", True)
+
+# 6
+def addStudent():
+    code = simpledialog.askstring("New Folder", "Enter student code (1000-9999):")
+
+    if code is None:
+        return
+
+    if not code.isdigit() or int(code) < 1000 or int(code) > 9999:
+        messagebox.showerror("Error", "Code must be between 1000 and 9999.")
+        return
+
+    for s in students:
+        if s[0] == code:
+            messagebox.showerror("Error", "That student code already exists.")
+            return
+
+    name = simpledialog.askstring("New Folder", "Enter student name:")
+
+    if name is None:
+        return
+
+    if name.strip() == "":
+        messagebox.showerror("Error", "Please enter a name.")
+        return
+
+    marks = []
+
+    for i in range(1, 5):
+        if i == 4:
+            limit = 100
+            words = "exam"
+        else:
+            limit = 20
+            words = "coursework " + str(i)
+
+        mark = simpledialog.askinteger("New Folder",
+                                       "Enter " + words + " mark (0-" + str(limit) + "):")
+
+        if mark is None:
+            return
+
+        if mark < 0 or mark > limit:
+            messagebox.showerror("Error", "Mark must be between 0 and " + str(limit))
+            return
+
+        marks.append(str(mark))
+
+    students.append([code, name.strip()] + marks)
+    saveStudents()
+    viewAll()
+
+# 7
+def deleteStudent():
+    code = simpledialog.askstring("Shred Record", "Enter student code:")
+
+    if code is None:
+        return
+
+    for s in students:
+        if s[0] == code:
+            if messagebox.askyesno("Confirm", "Shred the record for " + s[1] + "?"):
+                students.remove(s)
+                saveStudents()
+                viewAll()
+            return
+
+    messagebox.showerror("Error", "Student not found.")
+
+# 8
+def editStudent():
+    code = simpledialog.askstring("Red Pen Edit", "Enter student code:")
+
+    if code is None:
+        return
+
+    for s in students:
+        if s[0] == code:
+            choice = simpledialog.askstring("Red Pen Edit",
+                                            "1 = Name\n2 = Coursework 1\n3 = Coursework 2\n"
+                                            "4 = Coursework 3\n5 = Exam\n\nEnter your choice:")
+
+            if choice is None:
+                return
+
+            if choice == "1":
+                name = simpledialog.askstring("Red Pen Edit", "Enter new name:")
+
+                if name is None:
+                    return
+
+                if name.strip() == "":
+                    messagebox.showerror("Error", "Please enter a name.")
+                    return
+
+                s[1] = name.strip()
+
+            elif choice == "2" or choice == "3" or choice == "4" or choice == "5":
+                index = int(choice)
+
+                if index == 5:
+                    limit = 100
+                else:
+                    limit = 20
+
+                mark = simpledialog.askinteger("Red Pen Edit",
+                                               "Enter new mark (0-" + str(limit) + "):")
+
+                if mark is None:
+                    return
+
+                if mark < 0 or mark > limit:
+                    messagebox.showerror("Error", "Invalid mark.")
+                    return
+
+                s[index] = str(mark)
+
+            else:
+                messagebox.showerror("Error", "Invalid choice.")
+                return
+
+            saveStudents()
+            messagebox.showinfo("Updated", "Folder updated!")
+            viewAll()
+            return
+
+    messagebox.showerror("Error", "Student not found.")
+
+# home page
+home_frame = Frame(root, bg=paper)
+home_frame.place(relwidth=1, relheight=1)
+
+bg_image = Image.open("Student-Manager/images/homepage.png")
+bg_image = bg_image.resize((850, 600))
+bg_photo = ImageTk.PhotoImage(bg_image)
+images.append(bg_photo)
+
+bg_label = Label(home_frame, image=bg_photo)
+bg_label.place(x=0, y=0)
+
+Label(home_frame, text="CLASS FILE", font=("Courier New", 9, "bold"),
+      bg=paper, fg=navy).place(x=265, y=90, anchor="center")
+
+Label(home_frame, text="RECORDS OFFICE", font=("Georgia", 30, "bold"),
+      bg=paper, fg=navy).place(relx=0.5, y=170, anchor="center")
+
+Label(home_frame, text="STUDENT FILING DEPARTMENT", font=("Georgia", 14),
+      bg=paper, fg=red).place(relx=0.5, y=222, anchor="center")
+
+Label(home_frame, text="Every student has a folder.", font=("Georgia", 13, "italic"),
+      bg=paper, fg=navy).place(relx=0.5, y=268, anchor="center")
+
+# instructions window
+def instructions():
+    window = Toplevel(root)
+    window.title("How It Works")
+    window.geometry("400x300")
+    window.resizable(False, False)
+
+    inst_image = Image.open("Student-Manager/images/instructionspage.png")
+    inst_image = inst_image.resize((400, 300))
+    inst_photo = ImageTk.PhotoImage(inst_image)
+    images.append(inst_photo)
+
+    inst_label = Label(window, image=inst_photo)
+    inst_label.place(x=0, y=0)
+
+    Label(window, text="NOTICE TO STAFF", font=("Georgia", 16, "bold"),
+          bg=paper, fg=red).pack(pady=(42, 6))
+
+    Label(window,
+          text="Open a drawer using the buttons.\n\n"
+               "1-4: view and search records\n"
+               "5: re-file (sort) the records\n"
+               "6-8: add, shred or edit a folder\n\n"
+               "Every change is saved to\n"
+               "StudentMarks.json",
+          font=("Courier New", 10), justify="center",
+          bg=paper, fg=navy).pack(pady=8)
+
+# records page
+task_frame = Frame(root, bg=paper)
+task_frame.place(relwidth=1, relheight=1)
+
+task_image = Image.open("Student-Manager/images/taskpage.png")
+task_image = task_image.resize((850, 600))
+task_photo = ImageTk.PhotoImage(task_image)
+images.append(task_photo)
+
+task_label = Label(task_frame, image=task_photo)
+task_label.place(x=0, y=0)
+
+Label(task_frame, text="STUDENT FILING CABINET", font=("Georgia", 22, "bold"),
+      bg=navy, fg=paper).place(relx=0.5, y=35, anchor="center")
+
+output = Text(task_frame, width=68, height=27, font=("Courier", 9), bg=paper, fg=navy)
+output.place(x=290, y=110)
+
+output.insert(END, "Welcome to the Records Office.\n\n"
+                   "Pick a drawer on the left\n"
+                   "to open the student files.")
+
+# drawer buttons
+def makeButton(text, command, y, colour=manila, text_colour=navy):
+    Button(task_frame, text=text, command=command,
+           width=20, font=("Trebuchet MS", 10, "bold"),
+           bg=colour, fg=text_colour,
+           activebackground=paper, relief="flat").place(x=35, y=y)
+
+makeButton("1. All Records", viewAll, 115)
+makeButton("2. Find a Student", findStudent, 155)
+makeButton("3. Top Mark", findHighest, 195)
+makeButton("4. Lowest Mark", findLowest, 235)
+makeButton("5. Re-file (Sort)", sortRecords, 275)
+makeButton("6. New Folder", addStudent, 315)
+makeButton("7. Shred Record", deleteStudent, 355, red, paper)
+makeButton("8. Red Pen Edit", editStudent, 395)
+makeButton("Return Home", lambda: changePage(home_frame), 455, navy, paper)
+
+# home buttons
+Button(home_frame, text="Open the Cabinet",
+       command=lambda: changePage(task_frame),
+       width=20, font=("Trebuchet MS", 11, "bold"),
+       bg=navy, fg=paper, relief="flat").place(relx=0.5, y=345, anchor="center")
+
+Button(home_frame, text="How It Works",
+       command=instructions,
+       width=20, font=("Trebuchet MS", 11, "bold"),
+       bg=paper, fg=navy, relief="flat").place(relx=0.5, y=400, anchor="center")
+
+Label(home_frame, text="Authorised staff only", font=("Courier New", 9, "italic"),
+      bg=manila, fg=red).place(relx=0.5, y=480, anchor="center")
+
+loadStudents()
+changePage(home_frame)
+
+root.mainloop()

@@ -1,0 +1,169 @@
+import tkinter as tk
+import random
+import json
+from PIL import Image, ImageTk
+
+# main window
+win = tk.Tk()
+win.title("Alexa - Open Mic Comedy Club")
+win.geometry("900x650")
+win.resizable(False, False)
+win.iconbitmap("Alexa - Joke Assistant/images/JokeBox_logo.ico")
+
+# colours
+navy = "#12355B"
+teal = "#2A9D8F"
+orange = "#F4A261"
+red = "#E63946"
+steel = "#5C6B7A"
+sand = "#F1FAEE"
+
+# fonts
+title_style = "Segoe Print"
+text_style = "Trebuchet MS"
+
+# get jokes from json file
+with open("Alexa - Joke Assistant/RandomJokes.json", "r") as jokefile:
+    jokedata = json.load(jokefile)
+
+jokes_list = jokedata["jokes"]
+
+# variables
+chosen_joke = {}
+punch_text = None
+jokes_told = 0
+
+# pictures
+pic_store = []
+
+bg_open = Image.open("Alexa - Joke Assistant/images/JokeBox_bg.jpg").resize((900, 650))
+bg_pic = ImageTk.PhotoImage(bg_open)
+pic_store.append(bg_pic)
+
+logo_open = Image.open("Alexa - Joke Assistant/images/JokeBox_logo.png").resize((180, 120))
+big_logo = ImageTk.PhotoImage(logo_open)
+pic_store.append(big_logo)
+
+small_open = Image.open("Alexa - Joke Assistant/images/JokeBox_logo.png").resize((90, 60))
+tiny_logo = ImageTk.PhotoImage(small_open)
+pic_store.append(tiny_logo)
+
+tk.Label(win, image=bg_pic).place(x=0, y=0, relwidth=1, relheight=1)
+
+# box in the middle
+box = tk.Frame(win, bg=sand, width=530, height=600, padx=36, pady=20,
+               highlightbackground=teal, highlightthickness=3)
+box.pack_propagate(False)
+box.place(relx=0.5, rely=0.5, anchor="center")
+
+
+def wipe_box():
+    for item in box.winfo_children():
+        item.destroy()
+
+
+# home page
+def open_welcome_page():
+    wipe_box()
+
+    tk.Label(box, image=big_logo, bg=sand).pack(pady=(34, 4))
+
+    tk.Label(box, text="OPEN MIC NIGHT",
+             font=(title_style, 28, "bold"),
+             bg=sand, fg=navy).pack(pady=(12, 6))
+
+    tk.Label(box, text="tonight's host: Alexa",
+             font=(title_style, 14),
+             bg=sand, fg=steel).pack(pady=(0, 46))
+
+    tk.Button(box, text="Alexa tell me a Joke", width=24,
+              font=(text_style, 13, "bold"), bg=orange, fg=navy,
+              activebackground=navy, activeforeground="white",
+              relief="flat", cursor="hand2",
+              command=bring_joke).pack(pady=(0, 14), ipady=8)
+
+    tk.Button(box, text="Quit", width=24,
+              font=(text_style, 11, "bold"), bg=red, fg="white",
+              activebackground=navy, activeforeground="white",
+              relief="flat", cursor="hand2",
+              command=win.destroy).pack(pady=(0, 10), ipady=6)
+
+
+# counter starts again from 1
+def go_home():
+    global jokes_told
+    jokes_told = 0
+    open_welcome_page()
+
+
+# joke page
+def bring_joke():
+    global chosen_joke, punch_text, jokes_told
+
+    wipe_box()
+
+    chosen_joke = random.choice(jokes_list)
+    jokes_told += 1
+
+    tk.Label(box, image=tiny_logo, bg=sand).pack(pady=(2, 2))
+
+    tk.Label(box, text="JOKE No. " + str(jokes_told),
+             font=(title_style, 16, "bold"),
+             bg=sand, fg=teal).pack(pady=(2, 10))
+
+    joke_holder = tk.Frame(box, bg="white",
+                           highlightbackground=teal, highlightthickness=2)
+    joke_holder.pack(pady=(6, 12), fill="x")
+
+    tk.Label(joke_holder, text=chosen_joke["joke"],
+             font=(text_style, 14, "bold"),
+             wraplength=410, justify="center",
+             bg="white", fg=navy,
+             padx=20, pady=18, height=4).pack()
+
+    # punchline shows here after the button is clicked
+    punch_text = tk.Label(box, text="(wait for it...)",
+                          font=(text_style, 13, "italic"),
+                          wraplength=410, justify="center",
+                          bg=sand, fg=steel, height=4)
+    punch_text.pack(pady=(6, 14))
+
+    button_line = tk.Frame(box, bg=sand)
+    button_line.pack(pady=(4, 12))
+
+    tk.Button(button_line, text="Show Punchline", width=15,
+              font=(text_style, 11, "bold"), bg=teal, fg="white",
+              activebackground=navy, activeforeground="white",
+              relief="flat", cursor="hand2",
+              command=reveal_punch).pack(side="left", padx=8, ipady=6)
+
+    tk.Button(button_line, text="Next Joke", width=15,
+              font=(text_style, 11, "bold"), bg=teal, fg="white",
+              activebackground=navy, activeforeground="white",
+              relief="flat", cursor="hand2",
+              command=bring_joke).pack(side="left", padx=8, ipady=6)
+
+    bottom_line = tk.Frame(box, bg=sand)
+    bottom_line.pack(pady=(8, 4))
+
+    tk.Button(bottom_line, text="Back to Home", width=15,
+              font=(text_style, 11, "bold"), bg=steel, fg="white",
+              activebackground=navy, activeforeground="white",
+              relief="flat", cursor="hand2",
+              command=go_home).pack(side="left", padx=8, ipady=5)
+
+    tk.Button(bottom_line, text="Quit", width=15,
+              font=(text_style, 11, "bold"), bg=red, fg="white",
+              activebackground=navy, activeforeground="white",
+              relief="flat", cursor="hand2",
+              command=win.destroy).pack(side="left", padx=8, ipady=5)
+
+
+def reveal_punch():
+    punch_text.config(text=chosen_joke["punchline"] + "\n\nba-dum-tss!",
+                      font=(text_style, 14, "bold"),
+                      fg=navy)
+
+
+open_welcome_page()
+win.mainloop()

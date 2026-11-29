@@ -1,0 +1,84 @@
+{
+  "students": [
+    {
+      "id": 1345,
+      "name": "John Curry",
+      "score1": 8,
+      "score2": 15,
+      "score3": 7,
+      "total": 45
+    },
+    {
+      "id": 2345,
+      "name": "Sam Sturtivant",
+      "score1": 14,
+      "score2": 15,
+      "score3": 14,
+      "total": 77
+    },
+    {
+      "id": 9876,
+      "name": "Lee Scott",
+      "score1": 17,
+      "score2": 11,
+      "score3": 16,
+      "total": 99
+    },
+    {
+      "id": 3724,
+      "name": "Matt Thompson",
+      "score1": 19,
+      "score2": 11,
+      "score3": 15,
+      "total": 81
+    },
+    {
+      "id": 1212,
+      "name": "Ron Herrema",
+      "score1": 14,
+      "score2": 17,
+      "score3": 18,
+      "total": 66
+    },
+    {
+      "id": 8439,
+      "name": "Jake Hobbs",
+      "score1": 10,
+      "score2": 11,
+      "score3": 10,
+      "total": 43
+    },
+    {
+      "id": 2344,
+      "name": "Jo Hyde",
+      "score1": 6,
+      "score2": 15,
+      "score3": 10,
+      "total": 55
+    },
+    {
+      "id": 9384,
+      "name": "Gareth Southgate",
+      "score1": 5,
+      "score2": 6,
+      "score3": 8,
+      "total": 33
+    },
+    {
+      "id": 8327,
+      "name": "Alan Shearer",
+      "score1": 20,
+      "score2": 20,
+      "score3": 20,
+      "total": 100
+    },
+    {
+      "id": 2983,
+      "name": "Les Ferdinand",
+      "score1": 15,
+      "score2": 17,
+      "score3": 18,
+      "total": 92
+    }
+  ]
+}
